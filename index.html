@@ -5,10 +5,10 @@
 <header><strong><span class="brand">▮▥▮</span>　WOORLD　/　VOICE LAB</strong><small>GPT-5.4　·　전사 기반 실험</small></header>
 <h1>같은 발화, 다른 행동</h1><div class="muted">대화 전문을 매번 읽는 방식과 요약한 상태를 이어 가는 방식의 실제 실행 기록입니다.</div>
 <nav id="tabs"></nav><div class="hint row"><span id="note"></span><button class="push" id="jump"></button></div>
-<section class="panel"><div class="row"><strong id="step"></strong><small id="kind"></small><small class="push">합성 사용자 발화 · EN</small></div><div id="speech"></div>
-<div class="row"><button id="play"></button><button id="prev" aria-label="이전 단계">◀</button><button id="next" aria-label="다음 단계">▶</button><select id="speed" aria-label="재생 속도"><option value="9000">9초 / 단계</option><option selected value="5000">5초 / 단계</option><option value="2000">2초 / 단계</option></select><span class="push" id="clock"></span><button id="link">링크 복사</button></div>
-<div id="track"></div><small>위 · 대화 전문　 아래 · 상태 요약　 <span style="color:#6ae0ba">■ 승인</span>　<span style="color:#ff987c">■ 거부</span>　■ 호출 없음　·　번호를 눌러 이동</small></section>
-<div class="grid" id="cards"></div><footer>시각은 합성 발화 일정이며 재생 간격은 별도입니다. 음성 녹음 없이 영어 전사와 모델 응답을 재생합니다. 각 단계의 호출은 실제 순서대로 표시하며, 승인·거부는 실험용 도구의 판정입니다. 거부에는 평가기 오류도 포함됩니다. 응답 옆 시간은 해당 모델 요청의 실측 소요 시간입니다.<br><span id="source"></span></footer></main>
+<section class="panel"><div class="row"><strong id="step"></strong><small id="kind"></small><small class="push">영어 합성 음성 · 사용자</small></div><div id="speech"></div>
+<div class="row"><button id="play"></button><button id="prev" aria-label="이전 단계">◀</button><button id="next" aria-label="다음 단계">▶</button><select id="speed" aria-label="재생 속도"><option value=".8">0.8×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><span class="push" id="clock"></span><button id="link">링크 복사</button></div>
+<div class="row" style="margin-top:12px"><small>음성</small><input id="seek" type="range" aria-label="발화 내 이동" style="flex:1;min-width:60px;accent-color:#a6f3ce" min="0" max="1000" value="0"><small id="time"></small></div><small id="error" role="alert"></small><div id="track"></div><small>위 · 대화 전문　 아래 · 상태 요약　 <span style="color:#6ae0ba">■ 승인</span>　<span style="color:#ff987c">■ 거부</span>　■ 호출 없음　·　번호를 눌러 이동</small></section>
+<div class="grid" id="cards"></div><footer>사용자 발화는 전사에 합성 음성을 입혔습니다. 두 모델의 응답은 텍스트로 표시합니다. 합성 시각은 실험 일정이며 음성 길이와 다릅니다. 각 단계의 호출은 실제 순서대로 표시하며, 승인·거부는 실험용 도구의 판정입니다. 거부에는 평가기 오류도 포함됩니다. 응답 옆 시간은 해당 모델 요청의 실측 소요 시간입니다.<br><span id="source"></span></footer></main>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),cases=[
 ['도서관 이전','기증 조건을 조회할 때 전문 방식은 진행하고 요약 방식은 기다립니다.',11,'011 · 개발 v6'],
@@ -19,14 +19,20 @@ let c=0,n=0,timer=null;const fmt=x=>[Math.floor(x/60000),Math.floor(x/1000)%60].
 function counts(a){return [true,false].map(x=>a.filter(e=>e[1]===x).length)}
 function draw(){
 const a=data[c],s=a[n];$('tabs').innerHTML=cases.map((x,i)=>'<button class="'+(i===c?'on':'')+'" onclick="go('+i+',0)">'+x[0]+'</button>').join('');
-$('note').textContent=cases[c][1];$('jump').textContent='핵심 장면 '+cases[c][2]+'단계 ↗';$('source').textContent='실행 '+cases[c][3]+'　·　gpt-5.4-2026-03-05';$('step').textContent='STEP '+String(n+1).padStart(2,'0')+' / '+a.length;$('kind').textContent=s[2]?'발화 완료':'발화 중 …';$('speech').textContent=s[0];$('clock').textContent='합성 시각 '+fmt(s[1])+' / '+fmt(a.at(-1)[1]);$('play').textContent=timer?'Ⅱ 정지':n===a.length-1?'↺ 다시':'▶ 재생';$('prev').disabled=!n;$('next').disabled=n===a.length-1;
+$('note').textContent=cases[c][1];$('jump').textContent='핵심 장면 '+cases[c][2]+'단계 ↗';$('source').textContent='실행 '+cases[c][3]+'　·　gpt-5.4-2026-03-05';$('step').textContent='STEP '+String(n+1).padStart(2,'0')+' / '+a.length;$('kind').textContent=s[2]?'발화 완료':'발화 중 …';$('speech').textContent=s[0];$('clock').textContent='합성 시각 '+fmt(s[1])+' / '+fmt(a.at(-1)[1]);$('play').textContent=timer?'Ⅱ 일시정지':voice.ended?'↺ 다시':'▶ 재생';$('prev').disabled=!n;$('next').disabled=n===a.length-1;
 $('track').innerHTML=a.map((v,i)=>'<button aria-label="'+(i+1)+'단계" class="'+(n===i?'active':'')+'" onclick="go(c,'+i+')">'+(i+1)+v.slice(3).map(ev=>{let [g,b]=counts(ev);return '<i class="'+(g&&b?'mix':g?'good':b?'bad':'')+'"></i>'}).join('')+'</button>').join('');
 $('cards').innerHTML=s.slice(3).map((ev,i)=>{let [g,b]=counts(a.slice(0,n+1).flatMap(x=>x[i+3]));return '<article><div class="row"><h2>'+(i?'상태 요약':'대화 전문')+'</h2><small class="push">누적</small><b class="ok">승인 '+g+'</b><b class="no">거부 '+b+'</b></div>'+ev.map(([k,ok,x,y])=>ok===null?'<p>'+esc(x)+'</p><small>'+(k==='invalid'?'형식 오류':(y/1000).toFixed(1)+'초')+'</small>':'<details><summary><span class="'+(ok?'ok':'no')+'">'+(ok?'승인':'거부')+'</span>　'+esc(k)+'</summary><pre>'+esc(JSON.stringify(x,null,2))+'</pre><p>'+esc(y)+'</p></details>').join('')+(!ev.some(e=>e[1]!==null)?'<p class="muted">이 단계에서 도구 호출 없음</p>':'')+'</article>'}).join('');
 history.replaceState(null,'','#'+(c+1)+'-'+(n+1))}
-function stop(){clearInterval(timer);timer=null}
-function go(i,j){stop();c=i;n=Math.max(0,Math.min(data[c].length-1,j));draw()}
-function start(){stop();if(n===15)n=0;timer=setInterval(()=>{n++;if(n===15)stop();draw()},+$('speed').value);draw()}
-$('play').onclick=()=>timer?(stop(),draw()):start();$('speed').onchange=()=>{if(timer)start()};$('prev').onclick=()=>go(c,n-1);$('next').onclick=()=>go(c,n+1);$('jump').onclick=()=>go(c,cases[c][2]-1);$('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('link').textContent='복사됨';setTimeout(()=>$('link').textContent='링크 복사',1400)}catch{prompt('현재 장면 주소',location.href)}};
-document.onkeydown=e=>{if(/BUTTON|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(c,n+1);if(e.key==='ArrowLeft')go(c,n-1);if(e.code==='Space'){e.preventDefault();$('play').click()}};
+const voice=new Audio();voice.preload='auto';voice.playsInline=true;
+function sync(){let d=voice.duration||0;$('seek').value=d?1000*voice.currentTime/d:0;$('time').textContent=fmt(1000*voice.currentTime)+' / '+fmt(1000*d)}
+voice.ontimeupdate=voice.onloadedmetadata=sync;
+$('seek').oninput=()=>{if(voice.duration)voice.currentTime=voice.duration*$('seek').value/1000}
+function loadClip(){voice.src='audio/'+(c===2?1:c)+'-'+n+'.mp3';voice.playbackRate=+$('speed').value;$('error').textContent='';sync()}
+function stop(){voice.pause();timer=null}
+function go(i,j){const keep=timer;stop();c=i;n=Math.max(0,Math.min(data[c].length-1,j));loadClip();if(keep)start();else draw()}
+function start(){if(voice.ended){n=0;loadClip()}timer=true;voice.playbackRate=+$('speed').value;voice.play().catch(e=>{if(e.name==='AbortError')return;stop();$('error').textContent='음성을 재생하지 못했습니다. 재생 버튼을 다시 눌러 주세요.';draw()});draw()}
+voice.onended=()=>{if(n===data[c].length-1){stop();draw()}else if(timer)go(c,n+1)}
+$('play').onclick=()=>timer?(stop(),draw()):start();$('speed').onchange=()=>voice.playbackRate=+$('speed').value;$('prev').onclick=()=>go(c,n-1);$('next').onclick=()=>go(c,n+1);$('jump').onclick=()=>go(c,cases[c][2]-1);$('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('link').textContent='복사됨';setTimeout(()=>$('link').textContent='링크 복사',1400)}catch{prompt('현재 장면 주소',location.href)}};
+document.onkeydown=e=>{if(/BUTTON|SELECT|INPUT/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(c,n+1);if(e.key==='ArrowLeft')go(c,n-1);if(e.code==='Space'){e.preventDefault();$('play').click()}};
 let [i,j]=location.hash.slice(1).split('-').map(Number);go(data[i-1]?i-1:0,Number.isInteger(j)?j-1:0)
 </script></html>
