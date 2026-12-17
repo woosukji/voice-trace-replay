@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>필름 복원 · Realtime</title>
+<style>
+body{background:#f2f5f8;color:#182437;font:16px/1.6 system-ui;margin:24px auto;padding:0 16px;max-width:850px;word-break:keep-all}a,small{color:#536683}button,select{background:white;padding:9px;border:1px solid #ccd6df;border-radius:8px;font:inherit;cursor:pointer}button.on,#play{background:#153149;color:white}nav{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:15px 0}section{background:white;padding:18px;border-radius:14px;margin:12px 0;overflow-wrap:anywhere;word-break:normal}section.active{box-shadow:inset 4px 0 #10aa85}audio{width:100%;margin-top:12px}pre{white-space:pre-wrap;color:#953928;font-size:14px}h1{letter-spacing:-1px;margin-bottom:0}p{margin:7px 0}b{color:#08745b}
+</style><a href="../">← 대화 방식 비교</a><h1>필름 복원 · Realtime</h1>
+<p>동일한 합성 음성을 두 번 들려준 실험입니다. 두 실행 모두 14회 호출했지만 채점기가 승인한 작업은 0/8입니다. 6단계에서는 취소 대상의 표기가 달라졌습니다.</p>
+<select id="run" aria-label="실행 선택"><option value="2">실행 002</option><option value="3">실행 003</option></select> <button id="play">▶ 순서대로 듣기</button> <button id="skip">답변부터</button>
+<nav id="steps"></nav><small id="label"></small><audio controls id="player"></audio>
+<section id="user"><b>사용자 · OpenAI Alloy</b><p id="input"></p></section>
+<section><strong>샌드박스 호출 · 입력 전송 완료 기준</strong><pre id="tools"></pre></section>
+<section id="model"><b>gpt-realtime · Marin</b><p id="answer"></p></section>
+<small>사용자 음성은 gpt-4o-mini-tts로 합성했습니다. 답변은 같은 세션에서 실제 수신한 음성입니다. 재생 시 전송 대기 시간은 생략합니다. 첫 음성 도착 시간은 기기 재생 지연을 포함하지 않습니다. 두 실행은 같은 설정의 반복이며, 도구 거부에는 평가기의 자료명 처리 문제도 포함됩니다.</small>
+<script src="events.js"></script><script>
+const $=s=>document.getElementById(s),a=$('player');let [r,v]=location.hash.slice(1).split('-').map(Number);r=r===3?3:2;v=Number.isInteger(v)&&v>0&&v<=16?v:1;$('run').value=r;
+let reply=false;
+function show(i,out=false,start=false){
+v=i;let [t,u,l,c]=runs[r-2][v-1];reply=out&&l!=null;
+$('input').textContent=t;$('answer').textContent=u||'이 단계에는 수신된 답변 음성이 없습니다.';$('skip').disabled=l==null;
+$('tools').textContent=c.map(([time,k,args,status])=>'+'+time+'초 · '+k+' · '+status+'\n'+JSON.stringify(args)).join('\n\n')||'호출 없음';
+$('steps').innerHTML=Array.from({length:16},(_,j)=>'<button class="'+(j+1===v?'on':'')+'" onclick="show('+(j+1)+',false,!a.paused)">'+(j+1)+'</button>').join('');
+$('label').textContent=v+' / 16　·　'+(reply?'답변':'사용자')+'　·　'+(l==null?'답변 음성 없음':'첫 음성 도착 +'+l.toFixed(2)+'초');
+$('model').className=reply?'active':'';$('user').className=reply?'':'active';history.replaceState(null,'','#'+r+'-'+v);
+let rate=a.playbackRate;a.src=(reply?r:0)+'-'+v+'.mp3';a.playbackRate=rate;if(start)a.play()}
+a.onended=()=>{if(!reply&&!$('skip').disabled)show(v,true,true);else if(v<16)show(v+1,false,true);else show(1)};
+a.onplay=()=>$('play').textContent='Ⅱ 일시정지';a.onpause=()=>$('play').textContent='▶ 이어 듣기';
+$('play').onclick=()=>a.paused?a.play():a.pause();$('skip').onclick=()=>show(v,true,true);$('run').onchange=()=>{r=+$('run').value;show(v,reply,!a.paused)};show(v)
+</script></html>
